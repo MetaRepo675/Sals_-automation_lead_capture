@@ -1,0 +1,116 @@
+{
+  "name": "sales-automation-lead-capture",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "lead-form-webhook"
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook (Receive Form Data)",
+      "type": "n8n-nodes-base.webhookTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "sheetId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "dataMode": "define",
+        "values": {
+          "string": [
+            {
+              "name": "Full Name",
+              "value": "={{$json[\"fullName\"]}}"
+            },
+            {
+              "name": "Email",
+              "value": "={{$json[\"email\"]}}"
+            },
+            {
+              "name": "Phone",
+              "value": "={{$json[\"phone\"]}}"
+            },
+            {
+              "name": "Submission Date",
+              "value": "={{$now.format(\"YYYY-MM-DD HH:mm:ss\")}}"
+            }
+          ]
+        }
+      },
+      "id": "google-sheets-save",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_FROM_EMAIL",
+        "toEmail": "={{$json[\"email\"]}}",
+        "subject": "Welcome to Our Company!",
+        "text": "Hello {{$json[\"fullName\"]}},\n\nThank you for reaching out. We have received your information and will contact you shortly.\n\nBest regards,\nThe Team"
+      },
+      "id": "email-welcome",
+      "name": "Send Welcome Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "New lead received:\nName: {{$json[\"fullName\"]}}\nEmail: {{$json[\"email\"]}}\nPhone: {{$json[\"phone\"]}}"
+      },
+      "id": "telegram-notify",
+      "name": "Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (Receive Form Data)": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Welcome Email": {
+      "main": [
+        [
+          {
+            "node": "Telegram Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "1.0.0",
+  "triggerCount": 1
+}
